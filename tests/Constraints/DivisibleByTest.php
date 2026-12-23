@@ -64,6 +64,22 @@ class DivisibleByTest extends BaseTestCase
                 }
             }'
         ];
+        yield [
+            '{"value": 1234567.891}',
+            '{
+                "properties": {
+                    "value": {"type": "number", "divisibleBy": 0.01}
+                }
+            }'
+        ];
+        yield [
+            '{"value": 1234567.891}',
+            '{
+                "properties": {
+                    "value": {"type": "number", "multipleOf": 0.01}
+                }
+            }'
+        ];
     }
 
     public function getValidTests(): \Generator
@@ -99,6 +115,22 @@ class DivisibleByTest extends BaseTestCase
             '{
                 "properties": {
                     "value": {"type": "number", "divisibleBy": 0.02}
+                }
+            }'
+        ];
+        yield [
+            '{"value": 1234567.89}',
+            '{
+                "properties": {
+                    "value": {"type": "number", "divisibleBy": 0.01}
+                }
+            }'
+        ];
+        yield [
+            '{"value": 1234567.89}',
+            '{
+                "properties": {
+                    "value": {"type": "number", "multipleOf": 0.01}
                 }
             }'
         ];
