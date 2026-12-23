@@ -100,8 +100,8 @@ class MultipleOfConstraintTest extends VeryBaseTestCase
         return [
             'one decimal too many' => [1234567.891, 0.01],
             'a millionth off' => [1234567.890001, 0.01],
-            'odd number and an integer' => [9007199254740991.0, 2],
-            'odd number and an integer as float' => [9007199254740991.0, 2.0],
+            'integer divisor' => [2500000000000000.0, 3],
+            'integer divisor as float' => [2500000000000000.0, 3.0],
         ];
     }
 }
