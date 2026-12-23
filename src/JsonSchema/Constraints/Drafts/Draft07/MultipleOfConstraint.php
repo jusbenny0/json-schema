@@ -46,8 +46,14 @@ class MultipleOfConstraint implements ConstraintInterface
      */
     private function isMultipleOf($number1, $number2): bool
     {
-        $modulus = ($number1 - round($number1 / $number2) * $number2);
+        $nearestMultiple = round($number1 / $number2) * $number2;
+        $modulus = $number1 - $nearestMultiple;
         $precision = 0.0000000001;
+
+        // The rounding error of a fractional divisor grows with the value, e.g. 1234567.89 and 0.01
+        if (is_float($number2) && floor($number2) !== $number2) {
+            $precision = max($precision, abs($nearestMultiple) * 2 * PHP_FLOAT_EPSILON);
+        }
 
         return -$precision < $modulus && $modulus < $precision;
     }

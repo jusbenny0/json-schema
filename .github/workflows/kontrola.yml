@@ -1,0 +1,80 @@
+name: kontrola
+on:
+  push:
+    branches: ['ci/kontrola-multiple-of']
+permissions:
+  contents: read
+jobs:
+  tests:
+    name: "PHP ${{ matrix.php }} ${{ matrix.dep }}"
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['7.2', '7.3', '7.4', '8.0', '8.1', '8.2', '8.3', '8.4', '8.5']
+        dep: ['']
+        include:
+          - {php: '7.2', dep: '--prefer-lowest'}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: shivammathur/setup-php@v2
+        with: {php-version: "${{ matrix.php }}", extensions: "intl, zip", coverage: none, tools: composer, ini-values: "memory_limit=-1, error_reporting=E_ALL, display_errors=On"}
+      - run: composer update --no-interaction --no-progress --prefer-dist ${{ matrix.dep }}
+      - run: composer test
+      - name: src from base, new tests must fail
+        run: |
+          git fetch -q --depth 1 https://github.com/jsonrainbow/json-schema.git 8daa714a1f8f9139d77c6a687304354a079e7647
+          git checkout -q FETCH_HEAD -- src
+          if vendor/bin/phpunit > out.txt; then echo "NECEKANE PROSLO"; exit 1; fi
+          grep -E '^[0-9]+\) |^Tests:' out.txt
+  bits32upstream:
+    name: "32-bit upstream ${{ matrix.ref }}"
+    runs-on: ubuntu-24.04
+    container: shivammathur/node:latest-i386
+    strategy:
+      fail-fast: false
+      matrix:
+        ref: [c9061dee6a578576c7806f5b9dc0b90a4f8ac989, 8daa714a1f8f9139d77c6a687304354a079e7647]
+    steps:
+      - uses: actions/checkout@v5
+        with: {ref: "${{ matrix.ref }}"}
+      - uses: shivammathur/setup-php@v2
+        with: {php-version: "8.4", extensions: "intl, zip", coverage: none, tools: composer, ini-values: "memory_limit=-1, phar.readonly=0, error_reporting=E_ALL, display_errors=On"}
+      - run: php -r 'echo PHP_INT_MAX;'
+      - run: |
+          git config --global --add safe.directory $(pwd)
+          composer install
+      - run: composer test
+  bits32docker:
+    name: "32-bit docker ${{ matrix.ref }}"
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        ref: [c9061dee6a578576c7806f5b9dc0b90a4f8ac989, 8daa714a1f8f9139d77c6a687304354a079e7647]
+    steps:
+      - uses: actions/checkout@v5
+        with: {ref: "${{ matrix.ref }}"}
+      - uses: shivammathur/setup-php@v2
+        with: {php-version: "8.4", extensions: "intl, zip", coverage: none, tools: composer}
+      - run: composer update --no-interaction --no-progress --prefer-dist
+      - run: |
+          docker run --rm --platform linux/386 -v "$PWD:/app" -w /app i386/php:8.4-cli sh -c '
+            apt-get update -qq >/dev/null && apt-get install -y -qq libicu-dev >/dev/null 2>&1 && docker-php-ext-install -j4 intl >/dev/null 2>&1
+            php -r "echo PHP_INT_MAX, PHP_EOL;"; php -m | grep intl
+            php -d memory_limit=-1 vendor/bin/phpunit'
+  static:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: shivammathur/setup-php@v2
+        with: {php-version: "8.5", extensions: "intl, zip", coverage: none, tools: composer}
+      - run: composer update --no-interaction --no-progress --prefer-dist
+      - run: composer phpstan
+  style:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: shivammathur/setup-php@v2
+        with: {php-version: "7.4", extensions: "intl, zip", coverage: none, tools: "composer, php-cs-fixer:3.3"}
+      - run: composer style-check
